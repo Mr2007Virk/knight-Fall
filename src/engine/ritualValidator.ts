@@ -1,44 +1,10 @@
 import ritualData from "@/stockpile/ritualPatterns.json";
-
-export type RuneName = "Surya" | "Chandra" | "Agni" | "Jala" | "Vayu" | "Akasha";
+export type RuneName = "Sun" | "Moon" | "Fire" | "Water" | "Wind" | "Void";
 export type HighestClearTier = "none" | "sovereign_flawless" | "inverted_hard_boss" | "sovereign_ascended";
 export type RunStatus = "active" | "inverted_penance" | "victory" | "fallen";
-
-export const RUNE_OPPOSITE_MAP: Record<RuneName, RuneName> = {
-  Surya: "Chandra", Chandra: "Surya",
-  Agni: "Jala", Jala: "Agni",
-  Vayu: "Akasha", Akasha: "Vayu"
-};
-
-export function invertRuneSequence(sequence: RuneName[]): RuneName[] {
-  return sequence.map((r) => RUNE_OPPOSITE_MAP[r]);
-}
-
-export function pickPatternForSeed(runSeed: number) {
-  const list = ritualData.patterns;
-  return list[Math.abs(Math.floor(runSeed)) % list.length];
-}
-
-export function getTargetSequence(patternId: string, isInverted: boolean): RuneName[] {
-  const found = ritualData.patterns.find((p) => p.id === patternId) ?? ritualData.patterns[0];
-  const base = found.sequence as RuneName[];
-  return isInverted ? invertRuneSequence(base) : base;
-}
-
-export function evaluateRitualStep(params: { patternId: string; stepIndex: number; steppedRune: RuneName; isInverted: boolean; currentRoom: number }) {
-  const target = getTargetSequence(params.patternId, params.isInverted);
-  if (params.steppedRune === target[params.stepIndex]) {
-    const nextIdx = params.stepIndex + 1;
-    const done = nextIdx >= target.length;
-    return { outcome: done ? "boss_summoned" : "step_ok", nextStepIndex: nextIdx, nextRoom: params.currentRoom, isInverted: params.isInverted, difficultyMultiplier: params.isInverted ? 1.5 : 1.0, runStatus: (params.isInverted ? "inverted_penance" : "active") as RunStatus };
-  }
-  if (!params.isInverted) {
-    return { outcome: "trigger_inversion", nextStepIndex: 0, nextRoom: 6, isInverted: true, difficultyMultiplier: 1.5, runStatus: "inverted_penance" as RunStatus };
-  }
-  return { outcome: "terminal_fallen", nextStepIndex: params.stepIndex, nextRoom: 9, isInverted: true, difficultyMultiplier: 1.5, runStatus: "fallen" as RunStatus };
-}
-
-export function resolveBossVictory(isInverted: boolean, enteredViaAltar: boolean): { tier: HighestClearTier; canShatterSeal: boolean } {
-  if (!isInverted) return { tier: "sovereign_flawless", canShatterSeal: true };
-  return { tier: enteredViaAltar ? "sovereign_ascended" : "inverted_hard_boss", canShatterSeal: false };
-}
+export const RUNE_OPPOSITE_MAP: Record<RuneName, RuneName> = { Sun: "Moon", Moon: "Sun", Fire: "Water", Water: "Fire", Wind: "Void", Void: "Wind" };
+export function invertRuneSequence(s: RuneName[]): RuneName[] { return s.map(function(r){ return RUNE_OPPOSITE_MAP[r]; }); }
+export function pickPatternForSeed(seed: number) { const a = ritualData.patterns; return a[Math.abs(Math.floor(seed)) % a.length]; }
+export function getTargetSequence(id: string, inv: boolean): RuneName[] { const f = ritualData.patterns.find(function(p){ return p.id === id; }) ?? ritualData.patterns[0]; return inv ? invertRuneSequence(f.sequence as RuneName[]) : (f.sequence as RuneName[]); }
+export function evaluateRitualStep(p: { patternId: string; stepIndex: number; steppedRune: RuneName; isInverted: boolean; currentRoom: number }) { const t = getTargetSequence(p.patternId, p.isInverted); if (p.steppedRune === t[p.stepIndex]) { const n = p.stepIndex + 1; return { outcome: n >= t.length ? "boss_summoned" : "step_ok", nextStepIndex: n, nextRoom: p.currentRoom, isInverted: p.isInverted, difficultyMultiplier: p.isInverted ? 1.5 : 1.0, runStatus: (p.isInverted ? "inverted_penance" : "active") as RunStatus }; } if (!p.isInverted) return { outcome: "trigger_inversion", nextStepIndex: 0, nextRoom: 6, isInverted: true, difficultyMultiplier: 1.5, runStatus: "inverted_penance" as RunStatus }; return { outcome: "terminal_fallen", nextStepIndex: p.stepIndex, nextRoom: 9, isInverted: true, difficultyMultiplier: 1.5, runStatus: "fallen" as RunStatus }; }
+export function resolveBossVictory(inv: boolean, altar: boolean): { tier: HighestClearTier; canShatterSeal: boolean } { return !inv ? { tier: "sovereign_flawless", canShatterSeal: true } : { tier: altar ? "sovereign_ascended" : "inverted_hard_boss", canShatterSeal: false }; }
