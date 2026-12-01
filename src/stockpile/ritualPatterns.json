@@ -1,0 +1,65 @@
+{
+  "runePairs": [
+    [
+      "Surya",
+      "Chandra"
+    ],
+    [
+      "Agni",
+      "Jala"
+    ],
+    [
+      "Vayu",
+      "Akasha"
+    ]
+  ],
+  "allRunes": [
+    "Surya",
+    "Chandra",
+    "Agni",
+    "Jala",
+    "Vayu",
+    "Akasha"
+  ],
+  "patterns": [
+    {
+      "id": "patala_trinity",
+      "name": "Seal of the Solar Serpent",
+      "sequence": [
+        "Surya",
+        "Agni",
+        "Vayu"
+      ],
+      "hintRoom3": "Seal I: Surya wakes first, followed by Agni.",
+      "hintRoom4": "Seal II: Close the rite upon rushing Vayu.",
+      "corruptedHintRoom7": "Inverted I: Chandra drowns sun; Jala quenches flame.",
+      "corruptedHintRoom8": "Inverted II: Step last into silent Akasha."
+    },
+    {
+      "id": "lunar_tide",
+      "name": "Seal of the Lunar Abyss",
+      "sequence": [
+        "Chandra",
+        "Jala",
+        "Akasha"
+      ],
+      "hintRoom3": "Seal I: Silver Chandra leads into deep Jala.",
+      "hintRoom4": "Seal II: Anchor the third step in Akasha.",
+      "corruptedHintRoom7": "Inverted I: Surya sears moon; Agni boils tide.",
+      "corruptedHintRoom8": "Inverted II: Howling Vayu binds the last seal."
+    },
+    {
+      "id": "agni_tempest",
+      "name": "Seal of the Storm Brazier",
+      "sequence": [
+        "Agni",
+        "Vayu",
+        "Surya"
+      ],
+      "hintRoom3": "Seal I: Kindle Agni first, fed by Vayu.",
+      "hintRoom4": "Seal II: Crown the circle upon Surya.",
+      "corruptedHintRoom7": "Inverted I: Jala drowns spark; Akasha stills gale.",
+      "corruptedHintRoom8": "Inverted II: End upon shadowed Chandra."
+    }
+  ]
+}

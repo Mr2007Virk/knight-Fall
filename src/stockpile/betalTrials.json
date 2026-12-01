@@ -1,0 +1,194 @@
+{
+  "trials": [
+    {
+      "id": "betal_01_dharma",
+      "title": "The Hanging Spirit of the Banyan",
+      "speaker": "Vetala of the Ash Tree",
+      "riddle": "Three warriors carried the fallen Queen across Patala: one forged her plate, one chanted her breath back, and one guarded her ashes in silence. Whose penance bears Sovereign Dharma?",
+      "mantraKeyword": "SILENCE",
+      "relicSlot": "helm",
+      "relicName": "Crest of the Unspoken Oath",
+      "options": [
+        {
+          "id": "opt_a",
+          "sacredRune": "Surya",
+          "label": "The Watcher in Silence",
+          "isCorrect": true
+        },
+        {
+          "id": "opt_b",
+          "sacredRune": "Agni",
+          "label": "The Smith of Gilded Plate",
+          "isCorrect": false
+        },
+        {
+          "id": "opt_c",
+          "sacredRune": "Vayu",
+          "label": "The Chanter of Breath",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "id": "betal_02_mirror",
+      "title": "The Twin Lamps of Naga-Loka",
+      "speaker": "Vetala of the Serpent Gate",
+      "riddle": "Two brass lamps burn before the Naga throne: one feeds on pride and casts no shadow; the other feeds on memory and dims when watched. Which flame guides a mortal out of Patala?",
+      "mantraKeyword": "MEMORY",
+      "relicSlot": "cuirass",
+      "relicName": "Kavacha of Undimmed Memory",
+      "options": [
+        {
+          "id": "opt_a",
+          "sacredRune": "Chandra",
+          "label": "The Lamp of Memory",
+          "isCorrect": true
+        },
+        {
+          "id": "opt_b",
+          "sacredRune": "Surya",
+          "label": "The Shadowless Lamp of Pride",
+          "isCorrect": false
+        },
+        {
+          "id": "opt_c",
+          "sacredRune": "Jala",
+          "label": "Snuff Both Lamps",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "id": "betal_03_blade",
+      "title": "The Unforged Khadga",
+      "speaker": "Vetala of the Charnel Ford",
+      "riddle": "A blade strikes once for vengeance, once for glory, and stays sheathed once to spare a sworn foe. When the realm inverts, which strike refuses to shatter?",
+      "mantraKeyword": "MERCY",
+      "relicSlot": "gauntlets",
+      "relicName": "Gauntlets of the Sheathed Edge",
+      "options": [
+        {
+          "id": "opt_a",
+          "sacredRune": "Akasha",
+          "label": "The Strike Held Back in Mercy",
+          "isCorrect": true
+        },
+        {
+          "id": "opt_b",
+          "sacredRune": "Agni",
+          "label": "The Strike of Vengeance",
+          "isCorrect": false
+        },
+        {
+          "id": "opt_c",
+          "sacredRune": "Vayu",
+          "label": "The Strike of Glory",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "id": "betal_04_river",
+      "title": "The Black Ferry of Vaitarani",
+      "speaker": "Vetala of the Obsidian Oar",
+      "riddle": "To cross the subterranean tide, the ferryman asks neither gold nor blood, only the burden a knight cannot carry into the Sanctum. What do you leave ashore?",
+      "mantraKeyword": "FEAR",
+      "relicSlot": "greaves",
+      "relicName": "Greaves of the Unburdened Step",
+      "options": [
+        {
+          "id": "opt_a",
+          "sacredRune": "Jala",
+          "label": "Your Dread of the Descent",
+          "isCorrect": true
+        },
+        {
+          "id": "opt_b",
+          "sacredRune": "Surya",
+          "label": "Your Sacred Shield",
+          "isCorrect": false
+        },
+        {
+          "id": "opt_c",
+          "sacredRune": "Chandra",
+          "label": "Your True Name",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "id": "betal_05_eclipse",
+      "title": "The Inverted Crown of Patala",
+      "speaker": "Corrupted Vetala of Depth Six",
+      "riddle": "When sun turns to moon and flame turns to abyssal water, the Sovereign sees his reflection above him. Does a true knight kneel to the sky or rise through stone?",
+      "mantraKeyword": "RISE",
+      "relicSlot": "helm",
+      "relicName": "Ascended Seal Fragment",
+      "options": [
+        {
+          "id": "opt_a",
+          "sacredRune": "Vayu",
+          "label": "Rise Unbowed Through Stone",
+          "isCorrect": true
+        },
+        {
+          "id": "opt_b",
+          "sacredRune": "Chandra",
+          "label": "Kneel to the Reflection",
+          "isCorrect": false
+        },
+        {
+          "id": "opt_c",
+          "sacredRune": "Agni",
+          "label": "Shatter the Mirror",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "id": "betal_06_oath",
+      "title": "The Final Measure of Penance",
+      "speaker": "Corrupted Vetala of Depth Eight",
+      "riddle": "You walk a realm forged from everything you rejected. Before the Ninth Sanctum opens: what turns an enemy element into your own armor?",
+      "mantraKeyword": "RESOLVE",
+      "relicSlot": "greaves",
+      "relicName": "Vow of Polar Mastery",
+      "options": [
+        {
+          "id": "opt_a",
+          "sacredRune": "Akasha",
+          "label": "Unwavering Resolve",
+          "isCorrect": true
+        },
+        {
+          "id": "opt_b",
+          "sacredRune": "Jala",
+          "label": "Blind Flight",
+          "isCorrect": false
+        },
+        {
+          "id": "opt_c",
+          "sacredRune": "Surya",
+          "label": "Bargaining With the Abyss",
+          "isCorrect": false
+        }
+      ]
+    }
+  ],
+  "bosses": {
+    "room5TrueBoss": {
+      "id": "mahoraga_warden",
+      "name": "Mahoraga, Warden of the Fifth Seal",
+      "title": "Guardian of the Chosen Sanctum",
+      "baseHp": 120,
+      "attackDamage": 18
+    },
+    "room9AscendedBoss": {
+      "id": "kaal_asura_sovereign",
+      "name": "Asura-Kaal, Sovereign of Inverted Patala",
+      "title": "Lord of the 1.5x Opposite Realm",
+      "baseHp": 180,
+      "attackDamage": 27
+    }
+  }
+}
