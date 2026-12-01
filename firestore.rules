@@ -1,0 +1,15 @@
+rules_version = "2";
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /stats/{docId} { allow read: if true; allow write: if false; }
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId && request.resource.data.preferences is list && request.resource.data.preferences.size() <= 10 && request.resource.data.highestClear in ["none","sovereign_flawless","inverted_hard_boss","sovereign_ascended"];
+      match /runs/{runId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow create: if request.auth != null && request.auth.uid == userId && request.resource.data.currentRoom == 1;
+        allow update: if request.auth != null && request.auth.uid == userId && request.resource.data.currentRoom >= 1 && request.resource.data.currentRoom <= 9 && request.resource.data.currentRoom <= resource.data.currentRoom + 1;
+      }
+    }
+  }
+}

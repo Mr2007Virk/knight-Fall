@@ -1,0 +1,9 @@
+{
+  "name": "verify-world-matrix",
+  "trigger": "onSave",
+  "patterns": [
+    "src/stockpile/**",
+    "src/engine/**"
+  ],
+  "command": "npm test"
+}
