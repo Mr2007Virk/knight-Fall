@@ -1,9 +1,14 @@
 {
-  "name": "verify-world-matrix",
-  "trigger": "onSave",
-  "patterns": [
-    "src/stockpile/**",
-    "src/engine/**"
-  ],
-  "command": "npm test"
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify World-Shift & Ritual Property Suite",
+      "trigger": "PostFileSave",
+      "matcher": "(stockpile|engine).*\\.(ts|tsx|json)$",
+      "action": {
+        "type": "command",
+        "command": "npm test"
+      }
+    }
+  ]
 }

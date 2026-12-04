@@ -1,5 +1,83 @@
 import { NextResponse } from "next/server";
 import stockpile from "@/stockpile/betalTrials.json";
-function clean(s: string): string { const e = s.lastIndexOf("</think>"); const b = e >= 0 ? s.slice(e + 8) : s; const o = b.indexOf("<think>"); return (o >= 0 ? b.slice(0, o) : b).trim(); }
-async function ask(url: string, key: string, model: string, prompt: string, ms: number, isGroq: boolean): Promise<string | null> { const ctrl = new AbortController(), t = setTimeout(function(){ ctrl.abort(); }, ms); try { const body: Record<string, unknown> = { model, temperature: 0.7, max_tokens: 90, messages: [{ role: "system", content: "Write one punchy plain-English dark-fantasy tactical warrior tip/omen (max 18 words). No quotes, no markdown." }, { role: "user", content: prompt }] }; if (isGroq) body.reasoning_effort = "none"; const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal }); if (!r.ok) return null; const j = await r.json(); const c = clean(String(j?.choices?.[0]?.message?.content ?? "")); return c.length > 4 ? c : null; } catch { return null; } finally { clearTimeout(t); } }
-export async function POST(req: Request) { let room = 1, tags: string[] = [], inv = false; try { const b = (await req.json()) as { room?: number; tags?: string[]; isInverted?: boolean }; room = b.room || 1; tags = b.tags || []; inv = Boolean(b.isInverted); } catch {} const p = "Room " + room + (inv ? " (1.5x Inverted Hard Mode)" : "") + ", Modifiers: " + (tags.join(", ") || "tactical warrior gauntlet"); const gk = (process.env.GROQ_API_KEY ?? "").trim(); if (gk) { const m1 = (process.env.GROQ_MODEL ?? "qwen/qwen3-32b").trim(); const g = (await ask("https://api.groq.com/openai/v1/chat/completions", gk, m1, p, 1500, true)) ?? (await ask("https://api.groq.com/openai/v1/chat/completions", gk, "llama-3.3-70b-versatile", p, 1200, false)); if (g) return NextResponse.json({ flavor: g, omen: g, source: "groq-qwen" }); } const ok = (process.env.OPENROUTER_API_KEY ?? "").trim(); if (ok) { const o = await ask("https://openrouter.ai/api/v1/chat/completions", ok, (process.env.OPENROUTER_MODEL ?? "qwen/qwen3-32b:free").trim(), p + " /no_think", 1000, false); if (o) return NextResponse.json({ flavor: o, omen: o, source: "openrouter-qwen" }); } const tr = stockpile.trials[Math.abs(room - 1) % stockpile.trials.length]; const fb = (inv ? "[1.5x Inverted] " : "") + tr.speaker + ": " + tr.title; return NextResponse.json({ flavor: fb, omen: fb, source: "stockpile-0ms" }); }
+
+function stripThink(raw: string): string {
+  const closed = raw.lastIndexOf("</think>");
+  const afterClose = closed >= 0 ? raw.slice(closed + 8) : raw;
+  const open = afterClose.indexOf("<think>");
+  return (open >= 0 ? afterClose.slice(0, open) : afterClose).trim();
+}
+
+async function askModel(
+  url: string,
+  key: string,
+  model: string,
+  prompt: string,
+  timeoutMs: number,
+  disableReasoning: boolean
+): Promise<string | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const payload: Record<string, unknown> = {
+      model,
+      temperature: 0.7,
+      max_tokens: 90,
+      messages: [
+        {
+          role: "system",
+          content: "Write one punchy plain-English dark-fantasy tactical warrior tip or omen (max 18 words). No quotes, no markdown."
+        },
+        { role: "user", content: prompt }
+      ]
+    };
+    if (disableReasoning) payload.reasoning_effort = "none";
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const text = stripThink(String(data?.choices?.[0]?.message?.content ?? ""));
+    return text.length > 4 ? text : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function POST(req: Request) {
+  let room = 1;
+  let tags: string[] = [];
+  let inv = false;
+  try {
+    const body = (await req.json()) as { room?: number; tags?: string[]; isInverted?: boolean };
+    room = body.room || 1;
+    tags = Array.isArray(body.tags) ? body.tags : [];
+    inv = Boolean(body.isInverted);
+  } catch {}
+
+  const prompt = `Room ${room}${inv ? " (1.5x Inverted Hard Mode)" : ""}, Active Modifiers: ${tags.join(", ") || "tactical dungeon gauntlet"}`;
+  const groqKey = (process.env.GROQ_API_KEY ?? "").trim();
+  if (groqKey) {
+    const m1 = (process.env.GROQ_MODEL ?? "qwen/qwen3-32b").trim();
+    const groqOut =
+      (await askModel("https://api.groq.com/openai/v1/chat/completions", groqKey, m1, prompt, 1400, m1.includes("qwen"))) ??
+      (await askModel("https://api.groq.com/openai/v1/chat/completions", groqKey, "llama-3.3-70b-versatile", prompt, 1200, false));
+    if (groqOut) return NextResponse.json({ flavor: groqOut, omen: groqOut, source: "groq-qwen" });
+  }
+
+  const orKey = (process.env.OPENROUTER_API_KEY ?? "").trim();
+  if (orKey) {
+    const orModel = (process.env.OPENROUTER_MODEL ?? "qwen/qwen3-32b:free").trim();
+    const orOut = await askModel("https://openrouter.ai/api/v1/chat/completions", orKey, orModel, `${prompt} /no_think`, 1000, false);
+    if (orOut) return NextResponse.json({ flavor: orOut, omen: orOut, source: "openrouter-qwen" });
+  }
+
+  const tr = stockpile.trials[Math.abs(room - 1) % stockpile.trials.length];
+  const fb = `${inv ? "[1.5x Inverted] " : ""}${tr.speaker}: ${tr.title}`;
+  return NextResponse.json({ flavor: fb, omen: fb, source: "stockpile-0ms" });
+}

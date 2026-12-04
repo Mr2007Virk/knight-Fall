@@ -44,15 +44,7 @@
     }
   ],
   "bosses": {
-    "room5TrueBoss": {
-      "id": "mahoraga",
-      "name": "Sanctum Sovereign",
-      "baseHp": 180
-    },
-    "room9AscendedBoss": {
-      "id": "asura_kaal",
-      "name": "Overlord Asura-Kaal",
-      "baseHp": 240
-    }
+    "room5TrueBoss": { "id": "mahoraga", "name": "Sanctum Sovereign", "baseHp": 180 },
+    "room9AscendedBoss": { "id": "asura_kaal", "name": "Overlord Asura-Kaal", "baseHp": 240 }
   }
 }
