@@ -7,7 +7,7 @@
 **Knight-Fall** is a browser-based 60fps 2D dark-fantasy warrior action-RPG where a **30-Polarity World-Shifter** synthesizes custom subterranean gauntlets, outfits your initiate piece-by-piece in **Ancient Indian Royal Armor**, and shatters every chosen modifier into its **`1.5x` polar opposite** when a floor-seal ritual fails.
 
 ## Key Features & Controls
-- **Live Dual-Camera Toggle (`V` Key):** Switch mid-fight between **3/4 Westland Action View** and **90-deg Classic GTA Overhead View**.
+- **Live Dual-Camera Toggle (`V` Key):** Switch mid-fight between **3/4 Westland Action View** and **1st-Person Warrior POV**.
 - **Tactical Combat (`WASD` Move • `Left-Click / J` Cleave • `Space` Dodge-Roll • `M` Mute SFX):** Flank Venom Stalkers for `2x` crits, fight cloaked Shadow Raiders near lit Fire Braziers, and bait Iron Juggernauts into Stone Pillars for stuns!
 - **Randomized Wizard Field Missions & Indian Royal Armor:** Smash traps, ignite watch braziers, shatter war totems, or charge beacons to unlock the **Khanda Broadsword**, **Kavacha Chestplate**, **Rajput Crowned Helm**, and **Mirror Aegis Shield**.
 - **Zero-Key Offline Resilience + Live Groq Qwen 3 Proxy:** Runs 100% offline out of the box (`localStorage` + `0ms` stockpile JSON), and streams live `<1.5s` room omens via `/api/flavor` when `GROQ_API_KEY` is configured.

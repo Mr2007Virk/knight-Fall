@@ -1,188 +1,181 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { RuneName } from "@/engine/ritualValidator";
-import { CameraMode } from "@/engine/arenaConfig";
-import { ARMOR_AND_BEAST_CODEX, dealRoomMission } from "@/stockpile/wizardMissions";
+import { CameraViewMode } from "@/engine/fortSim";
+import { GearSlotId } from "@/engine/useKnightFallGame";
+import { buildWorldRoster } from "@/engine/worldRoster";
+import { resolveWorldTheme } from "@/engine/worldTheme";
 import { GameCanvas } from "@/components/GameCanvas";
+import { WorldCastIntro } from "@/components/WorldCastIntro";
 import { isArenaSfxMuted, setArenaSfxMuted } from "@/lib/arenaSfx";
 
 export interface SanctumStageProps {
   room: number;
   isInverted: boolean;
+  activeTags: string[];
+  unlockedRelics: string[];
+  activeGear: GearSlotId;
+  onSelectGear: (g: GearSlotId) => void;
   flavorText: string;
   collectedHints: string[];
   ritualStep: number;
   bossSummoned: boolean;
-  bossHp: number;
   onSolveTrial: (ok: boolean, slot: string) => void;
   onStepRune: (r: RuneName) => void;
-  onStrikeBoss: () => void;
+  onBossVictory: () => void;
+  onAbandon: () => void;
 }
 
-const SLOTS = ["helm", "cuirass", "gauntlets", "greaves"];
+const GEAR_META: Array<{ id: GearSlotId; keyNum: string; label: string; perk: string; unlockRoom: number }> = [
+  { id: "khanda", keyNum: "1", label: "Khanda Blade", perk: "+18% Cleave Dmg & Reach", unlockRoom: 1 },
+  { id: "kavacha", keyNum: "2", label: "Kavacha Plate", perk: "-28% Bastion Armor", unlockRoom: 2 },
+  { id: "helm", keyNum: "3", label: "Rajput Helm", perk: "+18% Sprint & Stamina", unlockRoom: 3 },
+  { id: "dhal", keyNum: "4", label: "Mirror Dhal", perk: "Space Roll Shockwave -24", unlockRoom: 4 }
+];
 
 export function SanctumStage(p: SanctumStageProps) {
-  const [cam, setCam] = useState<CameraMode>("angled_34");
+  const [cam, setCam] = useState<CameraViewMode>("fort_25d");
   const [muted, setMuted] = useState<boolean>(() => isArenaSfxMuted());
-  const [codexOpen, setCodexOpen] = useState(false);
-  const [clearedRoom, setClearedRoom] = useState(0);
-  const [hud, setHud] = useState({ mobs: 3, done: 0, goal: 3 });
-  const [msg, setMsg] = useState("");
+  const [castModalKey, setCastModalKey] = useState<string | null>(() => (p.room === 1 ? "normal" : p.room === 6 && p.isInverted ? "inverted" : null));
+  const [gearToast, setGearToast] = useState<string>("");
 
-  const isSanctum = p.room === 5 || p.room === 9;
-  const relics = Math.min(4, Math.max(0, p.room - 1));
-  const deal = dealRoomMission(p.room * 977 + (p.isInverted ? 31 : 7), p.room);
-  const slot = SLOTS[(p.room - 1) % 4];
-  const shrineOpen = !isSanctum && clearedRoom === p.room;
+  const theme = useMemo(() => resolveWorldTheme(p.activeTags, p.isInverted), [p.activeTags, p.isInverted]);
+  const roster = useMemo(() => buildWorldRoster(p.activeTags, theme), [p.activeTags, theme]);
+  const relics = Math.max(1, Math.min(4, p.unlockedRelics.length));
 
-  const toggleMute = () => {
-    setMuted((prev) => setArenaSfxMuted(!prev));
+  // Automatically pop the Opposite-World Cast Intro when entering Room 6!
+  useEffect(() => {
+    if (p.room === 1 && !p.isInverted) setCastModalKey("normal");
+    if (p.room === 6 && p.isInverted) setCastModalKey("inverted");
+  }, [p.room, p.isInverted]);
+
+  const tryEquip = (g: (typeof GEAR_META)[number]) => {
+    const unlocked = relics >= g.unlockRoom;
+    if (!unlocked) {
+      setGearToast(`Locked — Clear Room ${g.unlockRoom - 1} to claim ${g.label}!`);
+      return;
+    }
+    p.onSelectGear(g.id);
+    setGearToast(`Equipped ${g.label} (${g.perk})`);
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (e.key.toLowerCase() === "m") toggleMute();
+      if (e.code === "KeyM") setMuted((prev) => setArenaSfxMuted(!prev));
+      if (e.code === "Digit1") tryEquip(GEAR_META[0]);
+      if (e.code === "Digit2") tryEquip(GEAR_META[1]);
+      if (e.code === "Digit3") tryEquip(GEAR_META[2]);
+      if (e.code === "Digit4") tryEquip(GEAR_META[3]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  });
 
-  const speak = (txt: string) => {
-    if (!muted && typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt));
-    }
-  };
+  const nextSlot = GEAR_META[Math.min(3, relics)]?.id ?? "dhal";
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-slate-900/90 px-4 py-2.5 text-sm">
-        <div className="space-y-0.5">
-          <p className="font-semibold text-amber-300">
-            {isSanctum
-              ? p.bossSummoned
-                ? "Sanctum Boss Unleashed — Dodge red slam rings & slash!"
-                : `Sanctum Ritual (Step ${p.ritualStep}/3): Walk onto the 3 Floor Runes in Seal Order`
-              : `Wizard Mission: ${deal.task.title} (${hud.done}/${hud.goal}) • Monsters Left: ${hud.mobs}`}
-          </p>
-          <p className="text-xs text-slate-300">{p.flavorText || deal.task.wizardLine}</p>
-        </div>
+    <div className="flex h-screen w-full flex-col justify-between overflow-hidden bg-stone-950 px-3 py-1.5">
+      {/* Compact Single Top Strip (Zero Scrolling, Interactive Gear Stances, True Hints!) */}
+      <header className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-stone-900/95 px-3 py-1.5 text-xs shadow">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setCam((c) => (c === "angled_34" ? "gta_90" : "angled_34"))}
-            className="rounded-lg border border-cyan-400/50 bg-cyan-950/60 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/70"
-          >
-            Camera: {cam === "angled_34" ? "3/4 Westland Action" : "90deg GTA Overhead"} (V)
-          </button>
-          <button
-            onClick={toggleMute}
-            className="rounded-lg border border-emerald-400/40 bg-emerald-950/50 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-900/60"
-          >
-            {muted ? "SFX: Muted (M)" : "SFX: On (M)"}
-          </button>
-          <button
-            onClick={() => setCodexOpen((v) => !v)}
-            className="rounded-lg border border-amber-400/50 bg-amber-950/50 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/60"
-          >
-            {codexOpen ? "Hide Codex" : "Armor & Monster Codex"}
-          </button>
-          {!isSanctum && !shrineOpen && (
-            <button
-              onClick={() => setClearedRoom(p.room)}
-              className="rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700"
-            >
-              Quick Sage Shrine
-            </button>
-          )}
-        </div>
-      </div>
-
-      {p.collectedHints.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+          <span className={`rounded-md px-2 py-0.5 font-black ${p.isInverted ? "bg-rose-600 text-white" : "bg-amber-500 text-stone-950"}`}>
+            {p.isInverted ? `OPPOSITE REALM • R${p.room}/9` : `ROOM ${p.room}/9`}
+          </span>
+          <span className="font-bold text-amber-200 hidden sm:inline">{theme.worldLabel}</span>
           {p.collectedHints.map((h, i) => (
-            <span key={i} className="rounded-full border border-amber-400/40 bg-amber-950/60 px-3 py-1 text-xs font-medium text-amber-200">
+            <span key={i} className="rounded-full border border-emerald-400/50 bg-emerald-950/70 px-2.5 py-0.5 font-semibold text-emerald-200">
               {h}
             </span>
           ))}
+          {gearToast ? <span className="text-amber-300 font-semibold">{gearToast}</span> : null}
         </div>
-      )}
 
-      {codexOpen && (
-        <div className="grid gap-2 rounded-xl border border-amber-500/30 bg-slate-900/95 p-3 text-xs sm:grid-cols-2">
-          {ARMOR_AND_BEAST_CODEX.map((c) => {
-            const ok = relics > c.slotIndex;
+        {/* Interactive Clickable Indian Royal Gear Stances + View/Cast/Exit */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {GEAR_META.map((gm) => {
+            const unlocked = relics >= gm.unlockRoom;
+            const active = p.activeGear === gm.id && unlocked;
             return (
-              <div
-                key={c.slotIndex}
-                className={`rounded-lg border p-2.5 ${ok ? "border-amber-400/50 bg-amber-950/30" : "border-slate-700 bg-slate-950/60 opacity-75"}`}
+              <button
+                key={gm.id}
+                type="button"
+                title={unlocked ? `${gm.label}: ${gm.perk}` : `Unlocks after Room ${gm.unlockRoom - 1}`}
+                onClick={() => tryEquip(gm)}
+                className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                  active
+                    ? "border-amber-300 bg-amber-500/25 text-amber-200 shadow-sm"
+                    : unlocked
+                      ? "border-stone-600 bg-stone-800/90 text-stone-200 hover:border-amber-400/60"
+                      : "border-stone-800 bg-stone-950/70 text-stone-500 cursor-not-allowed"
+                }`}
               >
-                <p className="font-bold text-amber-300">
-                  {ok ? "[EQUIPPED] " : "[LOCKED] "}
-                  {c.armorName} — {c.perkSummary}
-                </p>
-                <p className="mt-1 text-emerald-300">
-                  Kill {c.monsterName}: {c.howToKill}
-                </p>
-              </div>
+                [{gm.keyNum}] {gm.label}
+              </button>
             );
           })}
-        </div>
-      )}
 
-      <div className="relative">
+          <button
+            type="button"
+            onClick={() => setCam((c) => (c === "fort_25d" ? "warrior_pov" : "fort_25d"))}
+            className="rounded-lg border border-cyan-400/50 bg-cyan-950/60 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-900/70"
+          >
+            {cam === "fort_25d" ? "POV (V)" : "2.5D Fort (V)"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCastModalKey(p.isInverted ? "inverted" : "normal")}
+            className="rounded-lg border border-purple-400/50 bg-purple-950/60 px-2.5 py-1 text-[11px] font-bold text-purple-200 hover:bg-purple-900/70"
+          >
+            World Cast
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMuted((prev) => setArenaSfxMuted(!prev))}
+            className="rounded-lg border border-stone-700 bg-stone-800 px-2 py-1 text-[11px] font-semibold text-stone-300"
+          >
+            {muted ? "Muted" : "SFX"}
+          </button>
+
+          <button
+            type="button"
+            onClick={p.onAbandon}
+            className="rounded-lg border border-rose-500/40 bg-rose-950/50 px-2 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/60"
+          >
+            Exit
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 items-center justify-center overflow-hidden">
         <GameCanvas
           room={p.room}
           isInverted={p.isInverted}
+          activeTags={p.activeTags}
+          activeGear={p.activeGear}
           cameraMode={cam}
-          onToggleCamera={() => setCam((c) => (c === "angled_34" ? "gta_90" : "angled_34"))}
-          taskKind={deal.task.kind}
+          onToggleCamera={() => setCam((c) => (c === "fort_25d" ? "warrior_pov" : "fort_25d"))}
           relicCount={relics}
           bossSummoned={p.bossSummoned}
-          bossHp={p.bossHp}
-          onStepRune={(r) => p.onStepRune(r as RuneName)}
-          onBossHit={p.onStrikeBoss}
-          onWaveAndTaskReady={() => setClearedRoom(p.room)}
-          onPlayerDown={() => p.onSolveTrial(false, slot)}
-          onProgress={(m, d, g) => setHud({ mobs: m, done: d, goal: g })}
+          paused={Boolean(castModalKey)}
+          onStepRune={p.onStepRune}
+          onBossDefeated={p.onBossVictory}
+          onPlayerDefeated={() => p.onSolveTrial(false, nextSlot)}
+          onExitGate={() => p.onSolveTrial(true, nextSlot)}
         />
-
-        {shrineOpen && (
-          <div className="absolute inset-x-4 bottom-10 z-20 space-y-2.5 rounded-xl border-2 border-amber-400 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-md">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-amber-300">Wandering Sage Shrine — Claim {deal.codex.armorName} & Beast Intel</h3>
-              <button onClick={() => speak(deal.riddle.question)} className="rounded border border-cyan-400/40 px-2.5 py-1 text-xs text-cyan-200">
-                Hear Sage
-              </button>
-            </div>
-            <p className="text-xs text-emerald-300">
-              Tactical Intel Unlocked ({deal.codex.monsterName}): {deal.codex.howToKill}
-            </p>
-            <p className="text-sm font-medium text-slate-100">Quick Sage Question: "{deal.riddle.question}"</p>
-            {msg && <p className="text-xs text-rose-400">{msg}</p>}
-            <div className="grid gap-2 sm:grid-cols-3">
-              {deal.riddle.options.map((opt, idx) => (
-                <button
-                  key={opt}
-                  onClick={() => {
-                    if (idx === deal.riddle.answerIndex) {
-                      setMsg("");
-                      p.onSolveTrial(true, slot);
-                    } else {
-                      setMsg("Wrong answer (-Vitality) — try another choice!");
-                      p.onSolveTrial(false, slot);
-                    }
-                  }}
-                  className="rounded-lg border border-amber-400/40 bg-amber-950/40 px-3 py-2 text-sm font-semibold text-amber-100 hover:bg-amber-800/50"
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+
+      {castModalKey ? (
+        <WorldCastIntro
+          theme={theme}
+          roster={roster}
+          relicCount={relics}
+          onEnterFort={() => setCastModalKey(null)}
+        />
+      ) : null}
     </div>
   );
 }

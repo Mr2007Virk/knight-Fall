@@ -1,8 +1,8 @@
 # Requirements: Dual-Camera 2D Warrior Arena & Tactical Codex
 
 ## Requirement 1: Live Camera Toggle & 60fps Combat
-**User Story:** As an action-RPG player, I want real-time WASD movement, directional sword cleaves, dodge-rolls, and a live camera toggle so I can play in either 3/4 Westland Action or 90-degree GTA Overhead view.
-1. WHEN the player presses `V` or clicks the Camera HUD button THE SYSTEM SHALL switch `GameCanvas` projection between `angled_34` and `gta_90` without resetting combat state.
+**User Story:** As an action-RPG player, I want real-time WASD movement, directional sword cleaves, dodge-rolls, and a live camera toggle so I can play in either 3/4 Westland Action or 1st-Person Warrior POV.
+1. WHEN the player presses `V` or clicks the Camera HUD button THE SYSTEM SHALL switch `GameCanvas` projection between `angled_34` and `warrior_pov` without resetting combat state.
 2. WHEN the player flank-strikes a Stalker or pillar-stuns an Iron Juggernaut THE SYSTEM SHALL apply tactical bonus damage and floating combat feedback.
 
 ## Requirement 2: Wizard Field Missions & Docked Reward Shrine

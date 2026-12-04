@@ -14,3 +14,7 @@ next-env.d.ts
 .env*.local
 !.env.example
 !.kiro/
+
+# Local raw source sheets (sliced assets live in public/sprites/)
+raw_art/
+.step4_backup/
