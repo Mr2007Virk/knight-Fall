@@ -51,7 +51,7 @@ export function useKnightFallGame() {
 
   useEffect(() => {
     if (view !== "play" || !run) return;
-    fetch("/api/flavor", {
+    fetch("/api/director", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ room: run.currentRoom, tags: run.activeTags, isInverted: run.isInverted })

@@ -7,7 +7,9 @@ import { buildWorldRoster } from "@/engine/worldRoster";
 import { resolveWorldTheme } from "@/engine/worldTheme";
 import { GameCanvas } from "@/components/GameCanvas";
 import { WorldCastIntro } from "@/components/WorldCastIntro";
+import { downloadSixDemonAnimatedSheet } from "@/components/spriteForge";
 import { isArenaSfxMuted, setArenaSfxMuted } from "@/lib/arenaSfx";
+import type { DirectorAgentTelemetry } from "@/app/api/director/route";
 
 export interface SanctumStageProps {
   room: number;
@@ -36,18 +38,43 @@ const GEAR_META: Array<{ id: GearSlotId; keyNum: string; label: string; perk: st
 export function SanctumStage(p: SanctumStageProps) {
   const [cam, setCam] = useState<CameraViewMode>("fort_25d");
   const [muted, setMuted] = useState<boolean>(() => isArenaSfxMuted());
-  const [castModalKey, setCastModalKey] = useState<string | null>(() => (p.room === 1 ? "normal" : p.room === 6 && p.isInverted ? "inverted" : null));
+  const [castModalKey, setCastModalKey] = useState<string | null>(() =>
+    p.room === 1 ? "normal" : p.room === 6 && p.isInverted ? "inverted" : null
+  );
   const [gearToast, setGearToast] = useState<string>("");
+  const [showTelemetry, setShowTelemetry] = useState<boolean>(false);
+  const [telemetry, setTelemetry] = useState<DirectorAgentTelemetry | null>(null);
 
   const theme = useMemo(() => resolveWorldTheme(p.activeTags, p.isInverted), [p.activeTags, p.isInverted]);
   const roster = useMemo(() => buildWorldRoster(p.activeTags, theme), [p.activeTags, theme]);
   const relics = Math.max(1, Math.min(4, p.unlockedRelics.length));
 
-  // Automatically pop the Opposite-World Cast Intro when entering Room 6!
   useEffect(() => {
     if (p.room === 1 && !p.isInverted) setCastModalKey("normal");
     if (p.room === 6 && p.isInverted) setCastModalKey("inverted");
   }, [p.room, p.isInverted]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/director", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        room: p.room,
+        tags: p.activeTags,
+        isInverted: p.isInverted,
+        activeGear: p.activeGear,
+        vitality: 100,
+        maxVitality: 100
+      })
+    })
+      .then((r) => r.json())
+      .then((d: DirectorAgentTelemetry) => {
+        if (active && d?.agents) setTelemetry(d);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [p.room, p.isInverted, p.activeTags, p.activeGear]);
 
   const tryEquip = (g: (typeof GEAR_META)[number]) => {
     const unlocked = relics >= g.unlockRoom;
@@ -63,11 +90,15 @@ export function SanctumStage(p: SanctumStageProps) {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.code === "Tab") {
+        e.preventDefault();
+        setShowTelemetry((prev) => !prev);
+      }
       if (e.code === "KeyM") setMuted((prev) => setArenaSfxMuted(!prev));
       if (e.code === "Digit1") tryEquip(GEAR_META[0]);
-      if (e.code === "Digit2") tryEquip(GEAR_META[1]);
-      if (e.code === "Digit3") tryEquip(GEAR_META[2]);
-      if (e.code === "Digit4") tryEquip(GEAR_META[3]);
+      if (e.code === "Digit2") tryEquip(GEAR_META);
+      if (e.code === "Digit3") tryEquip(GEAR_META);
+      if (e.code === "Digit4") tryEquip(GEAR_META);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -76,12 +107,11 @@ export function SanctumStage(p: SanctumStageProps) {
   const nextSlot = GEAR_META[Math.min(3, relics)]?.id ?? "dhal";
 
   return (
-    <div className="flex h-screen w-full flex-col justify-between overflow-hidden bg-stone-950 px-3 py-1.5">
-      {/* Compact Single Top Strip (Zero Scrolling, Interactive Gear Stances, True Hints!) */}
-      <header className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-stone-900/95 px-3 py-1.5 text-xs shadow">
+    <div className="relative flex h-screen w-full flex-col justify-between overflow-hidden bg-stone-950 px-3 py-1.5">
+      <header className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-stone-900/95 px-3 py-1.5 text-xs shadow animate-fade-in">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-md px-2 py-0.5 font-black ${p.isInverted ? "bg-rose-600 text-white" : "bg-amber-500 text-stone-950"}`}>
-            {p.isInverted ? `OPPOSITE REALM • R${p.room}/9` : `ROOM ${p.room}/9`}
+          <span className={`rounded-md px-2 py-0.5 font-black ${p.isInverted ? "bg-rose-600 text-white animate-pulse" : "bg-amber-500 text-stone-950"}`}>
+            {p.isInverted ? `OPPOSITE REALM R${p.room}/9` : `TWILIGHT FORT R${p.room}/9`}
           </span>
           <span className="font-bold text-amber-200 hidden sm:inline">{theme.worldLabel}</span>
           {p.collectedHints.map((h, i) => (
@@ -92,7 +122,6 @@ export function SanctumStage(p: SanctumStageProps) {
           {gearToast ? <span className="text-amber-300 font-semibold">{gearToast}</span> : null}
         </div>
 
-        {/* Interactive Clickable Indian Royal Gear Stances + View/Cast/Exit */}
         <div className="flex flex-wrap items-center gap-1.5">
           {GEAR_META.map((gm) => {
             const unlocked = relics >= gm.unlockRoom;
@@ -103,12 +132,12 @@ export function SanctumStage(p: SanctumStageProps) {
                 type="button"
                 title={unlocked ? `${gm.label}: ${gm.perk}` : `Unlocks after Room ${gm.unlockRoom - 1}`}
                 onClick={() => tryEquip(gm)}
-                className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition duration-200 ${
                   active
                     ? "border-amber-300 bg-amber-500/25 text-amber-200 shadow-sm"
                     : unlocked
-                      ? "border-stone-600 bg-stone-800/90 text-stone-200 hover:border-amber-400/60"
-                      : "border-stone-800 bg-stone-950/70 text-stone-500 cursor-not-allowed"
+                    ? "border-stone-600 bg-stone-800/90 text-stone-200 hover:border-amber-400/60"
+                    : "border-stone-800 bg-stone-950/70 text-stone-500 cursor-not-allowed"
                 }`}
               >
                 [{gm.keyNum}] {gm.label}
@@ -122,6 +151,18 @@ export function SanctumStage(p: SanctumStageProps) {
             className="rounded-lg border border-cyan-400/50 bg-cyan-950/60 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-900/70"
           >
             {cam === "fort_25d" ? "POV (V)" : "2.5D Fort (V)"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowTelemetry((prev) => !prev)}
+            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+              showTelemetry
+                ? "border-emerald-400 bg-emerald-900/70 text-emerald-100"
+                : "border-emerald-500/40 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-900/60"
+            }`}
+          >
+            [Tab] AI Director
           </button>
 
           <button
@@ -149,6 +190,64 @@ export function SanctumStage(p: SanctumStageProps) {
           </button>
         </div>
       </header>
+
+      {showTelemetry ? (
+        <aside className="fixed right-4 top-14 z-40 w-full max-w-md rounded-2xl border border-emerald-500/40 bg-zinc-950/95 p-3.5 text-xs text-zinc-200 shadow-2xl backdrop-blur-md animate-slide-in">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+            <div>
+              <span className="font-extrabold text-emerald-400">3-AGENT AUTONOMOUS DIRECTOR</span>
+              <span className="ml-2 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+                {telemetry?.source ?? "deterministic-0ms"} • {telemetry?.latencyMs ?? 0}ms
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => downloadSixDemonAnimatedSheet()}
+                className="rounded border border-purple-400/50 bg-purple-950/60 px-2.5 py-0.5 text-[10px] font-bold text-purple-200 hover:bg-purple-900/70"
+              >
+                ⬇ 6-Demon PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowTelemetry(false)}
+                className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-2.5 space-y-2">
+            <div className="rounded-lg border border-amber-500/25 bg-zinc-900/80 p-2">
+              <div className="font-bold text-amber-300">1. Realm Architect Agent</div>
+              <div className="text-[11px] text-zinc-300">
+                Eclipse: <span className="text-amber-100">{telemetry?.agents.realmArchitect.eclipsePhase ?? "Twilight Sandstone Dusk"}</span>
+              </div>
+              <div className="text-[11px] text-zinc-400 truncate">
+                Modifiers: {telemetry?.agents.realmArchitect.worldModifier ?? theme.worldLabel}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-cyan-500/25 bg-zinc-900/80 p-2">
+              <div className="font-bold text-cyan-300">2. Tactical Combat Director Agent</div>
+              <div className="text-[11px] text-zinc-300">
+                Aggression: <span className="text-rose-300 font-semibold">{telemetry?.agents.combatDirector.hordeAggression ?? "MEASURED PACK FLANK"}</span> ({telemetry?.agents.combatDirector.difficultyMultiplier ?? 1}x)
+              </div>
+              <div className="text-[11px] text-zinc-400">
+                Stance Advice: {telemetry?.agents.combatDirector.recommendedStance ?? "Khanda Blade"}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-purple-500/25 bg-zinc-900/80 p-2">
+              <div className="font-bold text-purple-300">3. Mythic Lore Chronicler Agent</div>
+              <div className="text-[11px] italic text-zinc-300">
+                {telemetry?.agents.loreChronicler.omenText ?? (p.flavorText || "Purify the numbered demon seals in ascending order.")}
+              </div>
+            </div>
+          </div>
+        </aside>
+      ) : null}
 
       <div className="flex flex-1 items-center justify-center overflow-hidden">
         <GameCanvas
