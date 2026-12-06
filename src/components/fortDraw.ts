@@ -327,6 +327,20 @@ export function drawPaintedIsometricFort(
     ctx.restore();
   }
 
+    // [TWILIGHT_ECLIPSE_SHADER] Twilight-to-Patala Atmospheric Dusk & Eclipse Pass
+  const twGrad = ctx.createLinearGradient(0, 0, 0, FORT_H);
+  if (theme.isOppositeWorld) {
+    twGrad.addColorStop(0, "rgba(88, 12, 36, 0.34)");
+    twGrad.addColorStop(0.5, "rgba(30, 8, 28, 0.16)");
+    twGrad.addColorStop(1, "rgba(12, 4, 18, 0.42)");
+  } else {
+    twGrad.addColorStop(0, "rgba(49, 27, 78, 0.24)");
+    twGrad.addColorStop(0.45, "rgba(180, 83, 9, 0.08)");
+    twGrad.addColorStop(1, "rgba(15, 23, 42, 0.28)");
+  }
+  ctx.fillStyle = twGrad;
+  ctx.fillRect(0, 0, FORT_W, FORT_H);
+
   // Cinematic Noir Vignette Frame (Jasoos Atmospheric Polish)
   const vig = ctx.createRadialGradient(FORT_W * 0.5, FORT_H * 0.52, FORT_W * 0.30, FORT_W * 0.5, FORT_H * 0.5, FORT_W * 0.64);
   vig.addColorStop(0, "rgba(0,0,0,0)");

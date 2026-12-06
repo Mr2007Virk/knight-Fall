@@ -44,6 +44,7 @@ export function SanctumStage(p: SanctumStageProps) {
   const [gearToast, setGearToast] = useState<string>("");
   const [showTelemetry, setShowTelemetry] = useState<boolean>(false);
   const [telemetry, setTelemetry] = useState<DirectorAgentTelemetry | null>(null);
+  const dailySeed = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   const theme = useMemo(() => resolveWorldTheme(p.activeTags, p.isInverted), [p.activeTags, p.isInverted]);
   const roster = useMemo(() => buildWorldRoster(p.activeTags, theme), [p.activeTags, theme]);
@@ -76,7 +77,8 @@ export function SanctumStage(p: SanctumStageProps) {
     return () => { active = false; };
   }, [p.room, p.isInverted, p.activeTags, p.activeGear]);
 
-  const tryEquip = (g: (typeof GEAR_META)[number]) => {
+  const tryEquip = (g: (typeof GEAR_META)[number] | undefined) => {
+    if (!g) return;
     const unlocked = relics >= g.unlockRoom;
     if (!unlocked) {
       setGearToast(`Locked — Clear Room ${g.unlockRoom - 1} to claim ${g.label}!`);
@@ -84,6 +86,14 @@ export function SanctumStage(p: SanctumStageProps) {
     }
     p.onSelectGear(g.id);
     setGearToast(`Equipped ${g.label} (${g.perk})`);
+  };
+
+  const copyShareCard = () => {
+    const summary = `⚔️ KNIGHT-FALL [${dailySeed}] | Chamber ${p.room}/9 (${p.isInverted ? "1.5x Opposite Realm" : "Twilight Fort"}) | Relics: ${relics}/4 | World: ${theme.worldLabel}`;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(summary).catch(() => {});
+    }
+    setGearToast("Copied Daily Seed Run Card to clipboard!");
   };
 
   useEffect(() => {
@@ -95,23 +105,26 @@ export function SanctumStage(p: SanctumStageProps) {
         setShowTelemetry((prev) => !prev);
       }
       if (e.code === "KeyM") setMuted((prev) => setArenaSfxMuted(!prev));
-      if (e.code === "Digit1") tryEquip(GEAR_META[0]);
-      if (e.code === "Digit2") tryEquip(GEAR_META);
-      if (e.code === "Digit3") tryEquip(GEAR_META);
-      if (e.code === "Digit4") tryEquip(GEAR_META);
+      if (e.code === "Digit1") tryEquip(GEAR_META.at(0));
+      if (e.code === "Digit2") tryEquip(GEAR_META.at(1));
+      if (e.code === "Digit3") tryEquip(GEAR_META.at(2));
+      if (e.code === "Digit4") tryEquip(GEAR_META.at(3));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const nextSlot = GEAR_META[Math.min(3, relics)]?.id ?? "dhal";
+  const nextSlot = GEAR_META.at(Math.min(3, relics))?.id ?? "dhal";
 
   return (
     <div className="relative flex h-screen w-full flex-col justify-between overflow-hidden bg-stone-950 px-3 py-1.5">
-      <header className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-stone-900/95 px-3 py-1.5 text-xs shadow animate-fade-in">
+      <header className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-stone-900/95 px-3 py-1.5 text-xs shadow">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-md px-2 py-0.5 font-black ${p.isInverted ? "bg-rose-600 text-white animate-pulse" : "bg-amber-500 text-stone-950"}`}>
             {p.isInverted ? `OPPOSITE REALM R${p.room}/9` : `TWILIGHT FORT R${p.room}/9`}
+          </span>
+          <span className="rounded border border-indigo-400/40 bg-indigo-950/70 px-2 py-0.5 text-[10px] font-bold text-indigo-200">
+            SEED {dailySeed}
           </span>
           <span className="font-bold text-amber-200 hidden sm:inline">{theme.worldLabel}</span>
           {p.collectedHints.map((h, i) => (
@@ -167,6 +180,14 @@ export function SanctumStage(p: SanctumStageProps) {
 
           <button
             type="button"
+            onClick={copyShareCard}
+            className="rounded-lg border border-indigo-400/50 bg-indigo-950/60 px-2 py-1 text-[11px] font-bold text-indigo-200 hover:bg-indigo-900/70"
+          >
+            Share Run
+          </button>
+
+          <button
+            type="button"
             onClick={() => setCastModalKey(p.isInverted ? "inverted" : "normal")}
             className="rounded-lg border border-purple-400/50 bg-purple-950/60 px-2.5 py-1 text-[11px] font-bold text-purple-200 hover:bg-purple-900/70"
           >
@@ -192,7 +213,7 @@ export function SanctumStage(p: SanctumStageProps) {
       </header>
 
       {showTelemetry ? (
-        <aside className="fixed right-4 top-14 z-40 w-full max-w-md rounded-2xl border border-emerald-500/40 bg-zinc-950/95 p-3.5 text-xs text-zinc-200 shadow-2xl backdrop-blur-md animate-slide-in">
+        <aside className="fixed right-4 top-14 z-40 w-full max-w-md rounded-2xl border border-emerald-500/40 bg-zinc-950/95 p-3.5 text-xs text-zinc-200 shadow-2xl backdrop-blur-md">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
             <div>
               <span className="font-extrabold text-emerald-400">3-AGENT AUTONOMOUS DIRECTOR</span>
