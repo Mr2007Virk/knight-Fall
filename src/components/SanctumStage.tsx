@@ -118,7 +118,7 @@ export function SanctumStage(p: SanctumStageProps) {
 
   return (
     <div className="relative flex h-screen w-full flex-col justify-between overflow-hidden bg-stone-950 px-3 py-1.5">
-      <header className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-stone-900/95 px-3 py-1.5 text-xs shadow">
+      <header className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-stone-900/95 px-3 py-1.5 text-xs shadow animate-fade-in">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-md px-2 py-0.5 font-black ${p.isInverted ? "bg-rose-600 text-white animate-pulse" : "bg-amber-500 text-stone-950"}`}>
             {p.isInverted ? `OPPOSITE REALM R${p.room}/9` : `TWILIGHT FORT R${p.room}/9`}
@@ -225,7 +225,7 @@ export function SanctumStage(p: SanctumStageProps) {
               <button
                 type="button"
                 onClick={() => downloadSixDemonAnimatedSheet()}
-                className="rounded border border-purple-400/50 bg-purple-950/60 px-2.5 py-0.5 text-[10px] font-bold text-purple-200 hover:bg-purple-900/70"
+                className="rounded border border-purple-400/50 bg-purple-950/60 px-2 py-0.5 text-[10px] font-bold text-purple-200 hover:bg-purple-900/70"
               >
                 ⬇ 6-Demon PNG
               </button>
