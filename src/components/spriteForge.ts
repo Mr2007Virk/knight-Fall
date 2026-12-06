@@ -37,12 +37,115 @@ const SPRITE_URLS: Record<SpriteKey, string> = {
 const imgCache: Partial<Record<SpriteKey, HTMLImageElement>> = {};
 const imgLoaded: Partial<Record<SpriteKey, boolean>> = {};
 
+function cleanSpriteBackgroundToDataUrl(im: HTMLImageElement, key: SpriteKey): string | null {
+  if (key === "fort_courtyard") return null;
+  try {
+    const w = im.naturalWidth || im.width;
+    const h = im.naturalHeight || im.height;
+    if (w < 4 || h < 4) return null;
+    const cvs = document.createElement("canvas");
+    cvs.width = w;
+    cvs.height = h;
+    const ctx = cvs.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(im, 0, 0);
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+
+    // Sample border colors & detect neutral checkerboard / grey / white / dark background pixels
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let qHead = 0;
+    let qTail = 0;
+
+    const isBgPixel = (idx: number): boolean => {
+      const p = idx * 4;
+      const r = d[p];
+      const g = d[p + 1];
+      const b = d[p + 2];
+      const a = d[p + 3];
+      if (a < 35) return true;
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC - minC;
+      const lum = (r + g + b) / 3;
+      // Checkerboard squares and neutral studio backdrops have very low saturation
+      if (sat <= 26 && (lum >= 145 || lum <= 78 || (lum >= 95 && lum <= 145))) return true;
+      // Also match corner pixel tones
+      const cr = d[0], cg = d, cb = d;
+      if (Math.abs(r - cr) + Math.abs(g - cg) + Math.abs(b - cb) < 58) return true;
+      return false;
+    };
+
+    const pushEdge = (x: number, y: number) => {
+      const idx = y * w + x;
+      if (!visited[idx] && isBgPixel(idx)) {
+        visited[idx] = 1;
+        queue[qTail++] = idx;
+      }
+    };
+
+    for (let x = 0; x < w; x++) {
+      pushEdge(x, 0);
+      pushEdge(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      pushEdge(0, y);
+      pushEdge(w - 1, y);
+    }
+
+    while (qHead < qTail) {
+      const curr = queue[qHead++];
+      const p = curr * 4;
+      d[p + 3] = 0;
+      const cx = curr % w;
+      const cy = (curr - cx) / w;
+      if (cx > 0) pushEdge(cx - 1, cy);
+      if (cx < w - 1) pushEdge(cx + 1, cy);
+      if (cy > 0) pushEdge(cx, cy - 1);
+      if (cy < h - 1) pushEdge(cx, cy + 1);
+    }
+
+    // Soften 1px fringe around flood-filled border
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        if (!visited[idx]) {
+          const nTransparent =
+            visited[idx - 1] + visited[idx + 1] + visited[idx - w] + visited[idx + w];
+          if (nTransparent >= 2) {
+            d[idx * 4 + 3] = Math.min(d[idx * 4 + 3], 110);
+          }
+        }
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return cvs.toDataURL("image/png");
+  } catch {
+    return null;
+  }
+}
+
 export function getSpriteImage(key: SpriteKey): HTMLImageElement | null {
   if (typeof window === "undefined") return null;
   if (!imgCache[key]) {
     const im = new Image();
+    im.crossOrigin = "anonymous";
     im.decoding = "async";
-    im.onload = () => { imgLoaded[key] = true; };
+    im.onload = () => {
+      const cleanedUrl = cleanSpriteBackgroundToDataUrl(im, key);
+      if (cleanedUrl) {
+        const cleanIm = new Image();
+        cleanIm.onload = () => {
+          imgCache[key] = cleanIm;
+          imgLoaded[key] = true;
+        };
+        cleanIm.src = cleanedUrl;
+      } else {
+        imgLoaded[key] = true;
+      }
+    };
     im.src = SPRITE_URLS[key];
     imgCache[key] = im;
   }
